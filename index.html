@@ -321,6 +321,20 @@
   var currentIndex = 0;
   var jumlahPelanggaran = 0;
   var logPelanggaran = [];
+  // Catatan (BUKAN pelanggaran): pilihan jawaban yang masuk tanpa sentuhan, klik mouse, atau tombol keyboard sebelumnya,
+  // misalnya digerakkan aplikasi pihak ketiga. Pengguna pembaca layar juga bisa memicunya, jadi hanya menjadi petunjuk bagi guru.
+  var klikOtomatis = 0;
+  var terakhirInteraksi = 0;
+  ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'keydown', 'keyup'].forEach(function (nm) {
+    document.addEventListener(nm, function () { terakhirInteraksi = Date.now(); }, true);
+  });
+  function periksaKlikOtomatis() {
+    if (!sudahMulai || sudahTerkirim) return;
+    if (Date.now() - terakhirInteraksi > 1500) {
+      klikOtomatis++;
+      laporStatus('jalan');
+    }
+  }
   var waktuMulai = null;
 
   function slugify(str) {
@@ -580,6 +594,7 @@
         currentIndex: currentIndex,
         jumlahPelanggaran: jumlahPelanggaran,
         logPelanggaran: logPelanggaran,
+        klikOtomatis: klikOtomatis,
         sudahMulai: sudahMulai,
         sudahTerkirim: sudahTerkirim,
         savedAt: Date.now()
@@ -659,6 +674,7 @@
     currentIndex = Math.min(data.currentIndex || 0, TOTAL_SOAL - 1);
     jumlahPelanggaran = data.jumlahPelanggaran || 0;
     logPelanggaran = data.logPelanggaran || [];
+    klikOtomatis = data.klikOtomatis || 0;
     waktuMulai = data.waktuMulai;
     sudahMulai = true;
     if (DURATION_SECONDS > 0 && waktuMulai) {
@@ -1017,6 +1033,7 @@
         radio.checked = dipilihIni;
         radio.addEventListener('change', function (huruf) {
           return function () {
+            periksaKlikOtomatis();
             if (q.multi) {
               var sekarang = answers[idx] ? String(answers[idx]).split(',') : [];
               var pos = sekarang.indexOf(huruf);
@@ -1489,6 +1506,7 @@
         dijawab: hitungDijawab(),
         total: TOTAL_SOAL,
         pelanggaran: jumlahPelanggaran,
+        klik: klikOtomatis,
         batas: ANTI_CURANG ? BATAS_PELANGGARAN : 0,
         sisa: DURATION_SECONDS > 0 ? Math.max(0, remainingSeconds) : -1,
         ket: diakhiriGuru ? 'guru' : '',
@@ -2213,6 +2231,7 @@
           raguRagu: raguList,
           jumlahPelanggaran: jumlahPelanggaran,
           logPelanggaran: logPelanggaran,
+          klikOtomatis: klikOtomatis,
           soalId: QUESTIONS.map(function (q) { return q.id; }),
           soalTeks: QUESTIONS.map(function (q) { return q.teks; }),
           soalMateri: QUESTIONS.map(function (q) { return q.materi || ''; }),
